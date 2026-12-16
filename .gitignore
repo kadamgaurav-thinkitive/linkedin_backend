@@ -3,13 +3,11 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-
 # Virtual Environments
 myenv/
 venv/
 env/
 .venv/
-
 
 # Django & Local Database
 *.log
@@ -17,23 +15,19 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 
-
 # Media & Static files (User uploads & collected static files)
 media/
 staticfiles/
 
-
 # Environment variables (Keeps secret keys & passwords safe)
 .env
 .env.*
-
 
 # IDE / Editor folders
 .vscode/
 .idea/
 *.swp
 *.swo
-
 
 # OS generated files
 .DS_Store
