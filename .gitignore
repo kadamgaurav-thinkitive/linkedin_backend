@@ -1,41 +1,34 @@
+# Python bytecode & cache (Stops the __pycache__ and .pyc clutter)
+__pycache__/
+*.py[cod]
+*$py.class
 
-# Environment variables
-.env
-.env.*
-!.env.example
-
-# Virtual Environment
+# Virtual Environments
+myenv/
 venv/
 env/
 .venv/
 
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-
-# Django
+# Django & Local Database
 *.log
+local_settings.py
 db.sqlite3
+db.sqlite3-journal
+
+# Media & Static files (User uploads & collected static files)
 media/
 staticfiles/
 
-# IDE
+# Environment variables (Keeps secret keys & passwords safe)
+.env
+.env.*
+
+# IDE / Editor folders
 .vscode/
 .idea/
+*.swp
+*.swo
 
-# OS files
+# OS generated files
 .DS_Store
 Thumbs.db
-
-# Testing
-.coverage
-htmlcov/
-.pytest_cache/
-
-# Celery
-celerybeat-schedule
-celerybeat.pid
-
-# Jupyter
-.ipynb_checkpoints/

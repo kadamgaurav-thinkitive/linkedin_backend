@@ -75,9 +75,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": "linkedin_clone_db",
-        "USER": "linkedin_user",
-        "PASSWORD":"Password@12345",
+        "NAME": "linkedin_DB",
+        "USER": "postgres",
+        "PASSWORD":"Gaurav@6026",
         "HOST": "localhost",
         "PORT": "5432",
     }
