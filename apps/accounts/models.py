@@ -55,3 +55,11 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379",
+        "TIMEOUT": 300,  # Optional: default timeout in seconds
+        "KEY_PREFIX": "myapp",  # Optional: avoids key collisions
+    }
+}
