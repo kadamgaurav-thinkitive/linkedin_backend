@@ -1,3 +1,170 @@
-from django.shortcuts import render
 
-# Create your views here.
+import mimetypes
+
+from django.db import transaction
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+
+from .models import Post, PostMedia
+from .serializers import PostSerializer
+from apps.user.models import Connection
+
+
+def is_connected(user1, user2):
+
+    return (
+        Connection.objects.filter(sender=user1,receiver=user2,status='accepted').exists()
+        or
+        Connection.objects.filter(sender=user2,receiver=user1,status='accepted').exists()
+    )
+
+
+def can_view_post(user, post):
+
+    if post.user_id == user.id:
+        return True
+
+    if post.visibility == 'public':
+        return True
+
+    if post.visibility == 'connections':
+        return is_connected(user, post.user)
+
+    return False
+
+
+
+class PostCreateAPIView(APIView):
+
+    permission_classes = [IsAuthenticated]
+    parser_classes = [ MultiPartParser,FormParser,JSONParser]
+    def get(self, request):
+        all_posts = Post.objects.all()
+        posts = []
+        for post in all_posts:
+            if can_view_post(request.user, post):
+                posts.append(post)
+        serializer = PostSerializer(posts,many=True,context={'request': request})
+        return Response(serializer.data,status=status.HTTP_200_OK)
+    
+
+    def post(self, request):
+        serializer = PostSerializer(data=request.data)
+        if serializer.is_valid():
+            files = request.FILES.getlist('files')
+            for file in files:
+                if not (file.content_type.startswith('image/')
+                    or file.content_type.startswith('video/')):
+                    return Response(
+                        {"error": "Only image and video files are allowed"},
+                        status=status.HTTP_400_BAD_REQUEST)
+            with transaction.atomic():
+
+                post = serializer.save(user=request.user)
+
+                for file in files:
+
+                    if file.content_type.startswith('image/'):
+                        media_type = 'image'
+                    else:
+                        media_type = 'video'
+
+                    PostMedia.objects.create(
+                        post=post,
+                        file=file,
+                        media_type=media_type
+                    )
+
+            response_serializer = PostSerializer(
+                post,
+                context={'request': request}
+            )
+
+            return Response(
+                response_serializer.data,
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# Feed API
+class PostFeedAPIView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        all_posts = Post.objects.all()
+        feed_posts = []
+        for post in all_posts:
+            if can_view_post(request.user, post):
+                feed_posts.append(post)
+                
+        serializer = PostSerializer(feed_posts,many=True, context={'request': request})
+
+        return Response(serializer.data,status=status.HTTP_200_OK)
+
+
+# Post Detail, Update and Delete
+class PostDetailAPIView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, id):
+        post = get_object_or_404(Post, id=id)
+        if not can_view_post(request.user, post):
+            return Response({"detail": "You don't have permission to view this post."},
+                status=status.HTTP_403_FORBIDDEN)
+        serializer = PostSerializer(post,context={'request': request})
+
+        return Response(serializer.data,status=status.HTTP_200_OK)
+    
+
+    def patch(self, request, id):
+        post = get_object_or_404(Post, id=id)
+
+        if post.user_id != request.user.id:
+            return Response(
+                {"detail": "You can edit your own post only."},status=status.HTTP_403_FORBIDDEN)
+        serializer = PostSerializer(post,data=request.data,partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                PostSerializer(post,context={'request': request}).data,status=status.HTTP_200_OK)
+        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+
+    def delete(self, request, id):
+        post = get_object_or_404(Post, id=id)
+        if post.user_id != request.user.id:
+            return Response({"detail": "You can delete your own post only."},
+                status=status.HTTP_403_FORBIDDEN)
+        post.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+class PostMediaAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self, request, id):
+        media = get_object_or_404(PostMedia,id=id)
+        post = media.post
+        if not can_view_post(request.user, post):
+            return Response(
+                {"detail": "You don't have permission to view this media."},
+                status=status.HTTP_403_FORBIDDEN)
+
+        content_type, _ = mimetypes.guess_type(media.file.name)
+
+        return FileResponse(
+            media.file.open('rb'),
+            content_type=content_type or 'application/octet-stream'
+        )
