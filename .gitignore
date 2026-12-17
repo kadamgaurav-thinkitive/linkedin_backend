@@ -16,7 +16,7 @@ db.sqlite3
 db.sqlite3-journal
 
 # Media & Static files (User uploads & collected static files)
-media/
+/media/
 staticfiles/
 
 # Environment variables (Keeps secret keys & passwords safe)
