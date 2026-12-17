@@ -2,21 +2,24 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny,IsAuthenticated
 from drf_spectacular.utils import extend_schema
 from django.core.exceptions import ValidationError
-from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer
+from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,ResetPasswordSerializer
 from django.contrib.auth import get_user_model
 from django.contrib.auth import authenticate, get_user_model
 from .services import send_login_otp,send_password_reset_otp_task
 
+
+from django.shortcuts import get_object_or_404
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from .models import Profile,Education,Experience
 
 User = get_user_model()
 
 
 from .serializers import RegisterSerializer
 from .services import send_registration_otp,verify_registration_otp
-
 
 class RegisterView(APIView):
 
@@ -34,10 +37,8 @@ class RegisterView(APIView):
 
         serializer.is_valid(raise_exception=True)
 
-        # Registration data (no user creation here)
         registration_data = serializer.validated_data
-
-        
+        # Service handles OTP generation, Redis storage and email
         send_registration_otp(
         email=registration_data["email"],
         registration_data=registration_data
@@ -239,4 +240,107 @@ class ResetPasswordAPIview(APIView):
         )
         
         
-        
+        # To see the self Profile And Update
+class MyProfileView(APIView):
+    permission_classes=[IsAuthenticated]
+    parser_classes=[MultiPartParser,FormParser,JSONParser]
+
+    def get(self,request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        serializer=ProfileSerializer(profile)
+        return Response(serializer.data,status=status.HTTP_200_OK)
+
+    def patch(self,request):
+        profile,_=Profile.objects.create(user=request.user)
+        serializer=ProfileSerializer(
+            profile,
+            data=request.data,
+            partial=True
+            )
+        serializer.is_valid(raise_exception_=True)
+        serializer.save()
+        return Response(serializer.data,status=status.HTTP_200_OK)
+
+# To see theb public profile
+class PublicProfileView(APIView):
+    permission_classes=[IsAuthenticated]
+
+    def get(self, request, user_id):
+        profile = get_object_or_404(Profile, user_id=user_id)
+        serializer=ProfileSerializer(profile)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+# To see the education details and adding
+class EducationView(APIView):
+    permission_classes=[IsAuthenticated]
+
+    def get(self,request):
+        profile,_=Profile.objects.get_or_create(user=request.user)
+        educations=profile.educations.all()
+        serializer=EducationSerializer(educations,many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self,request):
+        profile,_=Profile.objects.get_or_create(user=request.user)
+        serializer=EducationSerializer(user=request.user)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(profile=profile)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+# To edit or delete the education details
+class EducationDetailView(APIView):
+    permission_classes=[IsAuthenticated]
+
+    def patch(self,request,pk):
+        education=get_object_or_404(Education,pk=pk,profile__user=request.user)
+        serializer=EducationSerializer(education,data=request.data,partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data,status=status.HTTP_200_OK)
+
+    def delete(self,request,pk):
+        education=get_object_or_404(Education,pk=pk,profile__user=request.user)
+        education.delete()
+        return Response({
+            "Message":"Education Deleted.."
+        },status=status.HTTP_204_NO_CONTENT)
+
+# To get experience and create 
+class ExperienceView(APIView):
+    def get(self,request):
+        profile,_=Profile.objects.get_or_create(user=request.user)
+        experiences=profile.experiences.all()
+        serializer=ExperienceSerializer(experiences,many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    def post(self,request):
+        profile,_=Profile.objects.get_or_create(user=request.user)
+        serializer=ExperienceSerializer(user=request.user)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(profile=profile)
+        return Response(serializer.data,status=status.HTTP_201_CREATED)
+
+# To edit and delete the Work 
+class ExperienceDetailView(APIView):
+    def patch(self,request,pk):
+        experience=get_object_or_404(Experience, pk=pk, profile__user=request.user)
+        serializer=ExperienceSerializer(experience,data=request.data,partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self,request,pk):
+        experience=get_object_or_404(Experience, pk=pk, profile__user=request.user)
+        experience.delete()
+        return Response({
+            "Message":"Experience Deleted.."
+        },status=status.HTTP_204_NO_CONTENT)
+
+
+
+
+
+
+
+
+

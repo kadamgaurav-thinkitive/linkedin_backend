@@ -69,12 +69,12 @@ class Profile(BaseModel):
     bio = models.TextField(blank=True)
     location = models.CharField(max_length=120, blank=True)
     avatar = models.ImageField(
-        upload_to="profiles/avatars/",
+        upload_to="media/avatars/",
         null=True,
         blank=True
     )
     cover_photo = models.ImageField(
-        upload_to="profiles/covers/",
+        upload_to="media/covers/",
         null=True,
         blank=True
     )
