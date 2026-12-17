@@ -5,10 +5,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import AllowAny,IsAuthenticated
 from drf_spectacular.utils import extend_schema
 from django.core.exceptions import ValidationError
-from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,ResetPasswordSerializer
-from django.contrib.auth import get_user_model
-from django.contrib.auth import authenticate, get_user_model
-from .services import send_login_otp,send_password_reset_otp_task
+from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer
+from django.contrib.auth import get_user_model,authenticate
+from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp
+
 
 
 from django.shortcuts import get_object_or_404
