@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import User
+from .models import User, Profile, Education, Experience
 from django.contrib.auth.password_validation import validate_password
 class RegisterSerializer(serializers.Serializer):
     
@@ -98,3 +98,55 @@ class ResetPasswordSerializer(serializers.Serializer):
 
         return attrs
 
+
+class EducationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Education
+        fields = [
+            "id","profile","institution","degree","field_of_study","start_date","end_date","grade","description","created_at","updated_at",
+        ]
+        read_only_fields = ["id", "profile", "created_at", "updated_at"]
+
+
+class ExperienceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Experience
+        fields = [
+            "id",
+            "profile",
+            "company_name",
+            "job_title",
+            "employment_type",
+            "location",
+            "start_date",
+            "end_date",
+            "is_current",
+            "description",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "profile", "created_at", "updated_at"]
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(source="user.email", read_only=True)
+    first_name = serializers.CharField(source="user.first_name", required=False)
+    last_name = serializers.CharField(source="user.last_name", required=False)
+
+    educations = EducationSerializer(many=True, read_only=True)
+    experiences = ExperienceSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Profile
+        fields = [
+            "id","email","first_name","last_name","headline","bio","location","avatar","cover_photo","open_to_work","website_url","educations","experiences",
+        ]
+
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop("user", None)
+        if user_data:
+            instance.user.first_name = user_data.get("first_name", instance.user.first_name)
+            instance.user.last_name = user_data.get("last_name", instance.user.last_name)
+            instance.user.save()
+
+        return super().update(instance, validated_data)
