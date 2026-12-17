@@ -22,21 +22,16 @@ def send_welcome_email_task(email, first_name):
     send_mail(
         subject="Welcome to LinkedIn System",
         message=f"""
-Hello {first_name},
+                Hello {first_name},
+                LinkedIn India is a professional networking and job-search platform,
+                (owned by Microsoft)used for building profiles,
+                connecting with recruiters, and finding roles across India and globally.
+                Your registration was successful.
+                Please verify your email address to activate your account.
 
-LinkedIn India is a professional networking and job-search platform,
-
-(owned by Microsoft)used for building profiles,
-
-connecting with recruiters, and finding roles across India and globally.
-
-Your registration was successful.
-
-Please verify your email address to activate your account.
-
-Thank you,
-Linkdin team
-        """,
+                Thank you,
+                Linkdin team
+                """,
         from_email=None,
         recipient_list=[email],
         fail_silently=False,
