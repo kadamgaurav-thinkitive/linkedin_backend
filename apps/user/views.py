@@ -64,16 +64,23 @@ class VerifyOTPView(APIView):
         serializer = VerifyOTPSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        purpose = serializer.validated_data["purpose"]
         user = verify_user_otp(
             email=serializer.validated_data["email"],
             otp_value=serializer.validated_data["otp"],
-            purpose=serializer.validated_data["purpose"],
+            purpose=purpose,
         )
-
+        if purpose == "email_verification":
+            return Response(
+                {
+                    "message": "Email verified successfully. Please proceed to login.",
+                },
+                status=status.HTTP_200_OK,
+            )
         refresh = RefreshToken.for_user(user)
         return Response(
             {
-                "message": "OTP verified successfully.",
+                "message": "Login successful.",
                 "access": str(refresh.access_token),
                 "refresh": str(refresh),
             },
