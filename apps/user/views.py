@@ -6,17 +6,12 @@ from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema
 from django.core.exceptions import ValidationError
 from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer
-from django.contrib.auth import get_user_model
-from django.contrib.auth import authenticate, get_user_model
-from .services import send_login_otp,send_password_reset_otp_task
+from django.contrib.auth import get_user_model,authenticate
+from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp
+
 
 
 User = get_user_model()
-
-
-from .serializers import RegisterSerializer
-from .services import send_registration_otp,verify_registration_otp
-
 
 class RegisterView(APIView):
 
@@ -141,8 +136,6 @@ class LoginAPIView(APIView):
             status=status.HTTP_200_OK
         )
 
-from rest_framework_simplejwt.tokens import RefreshToken
-from .services import verify_user_otp
 
 
 class VerifyLoginOTPView(APIView):
