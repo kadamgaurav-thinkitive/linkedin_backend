@@ -1,2 +1,12 @@
 Django
+djangorestframework
+djangorestframework-simplejwt
 psycopg[binary]
+django-redis
+redis
+celery
+drf-spectacular
+django-environ
+django-cors-headers
+Pillow
+python-decouple
