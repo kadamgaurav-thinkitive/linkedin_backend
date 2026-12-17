@@ -2,8 +2,7 @@ from django.conf import settings
 from django.db import models
 from apps.user.models import BaseModel
 
-
-class Post(models.Model,BaseModel):
+class Post(BaseModel):
     VISIBILITY_CHOICES = (
         ("PUBLIC", "Public"),
         ("CONNECTIONS_ONLY", "Connections Only"),
@@ -19,9 +18,6 @@ class Post(models.Model,BaseModel):
     visibility = models.CharField(max_length=20, choices=VISIBILITY_CHOICES, default="PUBLIC")
     likes_count = models.PositiveIntegerField(default=0)
     comments_count = models.PositiveIntegerField(default=0)
-
-    # created_at = models.DateTimeField(auto_now_add=True)
-    # updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
