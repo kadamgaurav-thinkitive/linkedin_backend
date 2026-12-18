@@ -17,8 +17,5 @@ urlpatterns = [
 
     path("users/me/experiences/", ExperienceView.as_view(), name="experience-list-create"),
     path("users/me/experiences/<int:pk>/", ExperienceDetailView.as_view(), name="experience-detail"),
-    
-    ##
-    
 
 ]
