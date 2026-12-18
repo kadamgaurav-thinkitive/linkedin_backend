@@ -13,7 +13,8 @@ from .models import Post, PostMedia
 from .serializers import PostSerializer
 from apps.user.models import Connection
 from drf_spectacular.utils import extend_schema
-
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 
 def is_connected(user1, user2):
 
@@ -42,6 +43,22 @@ def can_view_post(user, post):
 class PostCreateAPIView(APIView):
     
     permission_classes = [IsAuthenticated]
+    parser_classes = [ MultiPartParser,FormParser,JSONParser]    
+    @extend_schema(
+        request=inline_serializer(
+            name='PostCreateRequest',
+            fields={
+                'content': serializers.CharField(required=False),
+                'visibility': serializers.ChoiceField(choices=['public', 'connections'], default='public'),
+                'files': serializers.ListField(
+                    child=serializers.FileField(),
+                    required=False
+                ),
+            }
+        ),
+        responses={201: PostSerializer},
+        description="Navin Post ani Media (Images/Videos) create karnyasathi"
+    )
     parser_classes = [ MultiPartParser,FormParser,JSONParser]
     @extend_schema(
         tags=["Post"],
