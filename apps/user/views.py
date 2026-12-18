@@ -5,21 +5,20 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import AllowAny,IsAuthenticated
 from drf_spectacular.utils import extend_schema
 from django.core.exceptions import ValidationError
-from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,ResetPasswordSerializer
-from django.contrib.auth import get_user_model
-from django.contrib.auth import authenticate, get_user_model
-from .services import send_login_otp,send_password_reset_otp_task
+from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer
+from django.contrib.auth import get_user_model,authenticate
+from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp
 
 
 from django.shortcuts import get_object_or_404
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from .models import Profile,Education,Experience
 
+from django.shortcuts import get_object_or_404
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from .models import Profile,Education,Experience
+
 User = get_user_model()
-
-
-from .serializers import RegisterSerializer
-from .services import send_registration_otp,verify_registration_otp
 
 class RegisterView(APIView):
 
@@ -142,10 +141,6 @@ class LoginAPIView(APIView):
             status=status.HTTP_200_OK
         )
 
-from rest_framework_simplejwt.tokens import RefreshToken
-from .services import verify_user_otp
-
-
 class VerifyLoginOTPView(APIView):
 
     authentication_classes = []
@@ -249,7 +244,11 @@ class MyProfileView(APIView):
         profile, _ = Profile.objects.get_or_create(user=request.user)
         serializer=ProfileSerializer(profile)
         return Response(serializer.data,status=status.HTTP_200_OK)
-
+    
+    @extend_schema(
+                tags=["Authentication"],
+                summary="Verify Login OTP",
+                request=ProfileSerializer)
     def patch(self,request):
         profile,_=Profile.objects.create(user=request.user)
         serializer=ProfileSerializer(
@@ -279,7 +278,11 @@ class EducationView(APIView):
         educations=profile.educations.all()
         serializer=EducationSerializer(educations,many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
-
+    
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Verify Login OTP",
+        request=EducationSerializer)
     def post(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
         serializer=EducationSerializer(user=request.user)
@@ -290,14 +293,22 @@ class EducationView(APIView):
 # To edit or delete the education details
 class EducationDetailView(APIView):
     permission_classes=[IsAuthenticated]
-
+    
+    @extend_schema(
+            tags=["Authentication"],
+            summary="Verify Login OTP",
+            request=EducationSerializer)
     def patch(self,request,pk):
         education=get_object_or_404(Education,pk=pk,profile__user=request.user)
         serializer=EducationSerializer(education,data=request.data,partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data,status=status.HTTP_200_OK)
-
+    
+    @extend_schema(
+            tags=["Authentication"],
+            summary="Verify Login OTP",
+            request=EducationSerializer)
     def delete(self,request,pk):
         education=get_object_or_404(Education,pk=pk,profile__user=request.user)
         education.delete()
@@ -313,6 +324,10 @@ class ExperienceView(APIView):
         serializer=ExperienceSerializer(experiences,many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Verify Login OTP",
+        request=ExperienceSerializer)
     def post(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
         serializer=ExperienceSerializer(user=request.user)
@@ -322,13 +337,21 @@ class ExperienceView(APIView):
 
 # To edit and delete the Work 
 class ExperienceDetailView(APIView):
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Verify Login OTP",
+        request=ExperienceSerializer)
     def patch(self,request,pk):
         experience=get_object_or_404(Experience, pk=pk, profile__user=request.user)
         serializer=ExperienceSerializer(experience,data=request.data,partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
-
+    
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Verify Login OTP",
+        request=ExperienceSerializer)
     def delete(self,request,pk):
         experience=get_object_or_404(Experience, pk=pk, profile__user=request.user)
         experience.delete()

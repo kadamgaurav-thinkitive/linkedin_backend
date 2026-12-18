@@ -57,8 +57,6 @@ class User(AbstractUser,BaseModel):
         return self.email
 
 
-
-
 class Profile(BaseModel):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,

@@ -4,7 +4,6 @@ from apps.user.models import BaseModel
 
 
 class Post(BaseModel):
-
     VISIBILITY_CHOICES = (
         ('public', 'Public'),
         ('connections', 'Connections Only'),
