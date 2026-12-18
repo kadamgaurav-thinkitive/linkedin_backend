@@ -5,7 +5,8 @@ class PostMediaSerializer(serializers.ModelSerializer):
     file_url = serializers.SerializerMethodField()
     
     class Meta:
-        model = [  'id','media_type','file_url','created_at']
+        model = PostMedia  
+        fields = ['id', 'media_type', 'file_url', 'created_at']  
     
     def get_file_url(self, obj):
         request = self.context.get('request')

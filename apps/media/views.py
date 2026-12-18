@@ -14,6 +14,7 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from .models import Post, PostMedia
 from .serializers import PostSerializer
 from apps.user.models import Connection
+from drf_spectacular.utils import extend_schema
 
 
 def is_connected(user1, user2):
@@ -41,19 +42,16 @@ def can_view_post(user, post):
 
 
 class PostCreateAPIView(APIView):
-
+    
     permission_classes = [IsAuthenticated]
     parser_classes = [ MultiPartParser,FormParser,JSONParser]
-    def get(self, request):
-        all_posts = Post.objects.all()
-        posts = []
-        for post in all_posts:
-            if can_view_post(request.user, post):
-                posts.append(post)
-        serializer = PostSerializer(posts,many=True,context={'request': request})
-        return Response(serializer.data,status=status.HTTP_200_OK)
     
 
+    @extend_schema(
+        request=PostSerializer,
+        responses={201: PostSerializer},
+        description="New post"
+    )
     def post(self, request):
         serializer = PostSerializer(data=request.data)
         if serializer.is_valid():
@@ -101,7 +99,9 @@ class PostCreateAPIView(APIView):
 class PostFeedAPIView(APIView):
 
     permission_classes = [IsAuthenticated]
-
+    @extend_schema(
+            request=PostSerializer,
+        )
     def get(self, request):
         all_posts = Post.objects.all()
         feed_posts = []
@@ -118,7 +118,7 @@ class PostFeedAPIView(APIView):
 class PostDetailAPIView(APIView):
 
     permission_classes = [IsAuthenticated]
-
+    @extend_schema(request=PostSerializer)
     def get(self, request, id):
         post = get_object_or_404(Post, id=id)
         if not can_view_post(request.user, post):
@@ -128,7 +128,7 @@ class PostDetailAPIView(APIView):
 
         return Response(serializer.data,status=status.HTTP_200_OK)
     
-
+    @extend_schema(request=PostSerializer)
     def patch(self, request, id):
         post = get_object_or_404(Post, id=id)
 
