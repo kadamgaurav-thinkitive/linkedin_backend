@@ -128,6 +128,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "LinkedIn Clone API",
     "DESCRIPTION": "API documentation for LinkedIn Clone Backend",
     "VERSION": "1.0.0",
+    "COMPONENT_SPLIT_REQUEST": True, 
     "SERVE_INCLUDE_SCHEMA": False,
     "SWAGGER_UI_SETTINGS": {
         "persistAuthorization": True,
