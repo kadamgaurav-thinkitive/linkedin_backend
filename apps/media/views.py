@@ -1,6 +1,4 @@
-
 import mimetypes
-
 from django.db import transaction
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -61,6 +59,11 @@ class PostCreateAPIView(APIView):
         responses={201: PostSerializer},
         description="Navin Post ani Media (Images/Videos) create karnyasathi"
     )
+    parser_classes = [ MultiPartParser,FormParser,JSONParser]
+    @extend_schema(
+        tags=["Post"],
+        summary="Post Create",
+        request=PostSerializer)
     def post(self, request):
         serializer = PostSerializer(data=request.data)
         if serializer.is_valid():
@@ -74,9 +77,7 @@ class PostCreateAPIView(APIView):
             with transaction.atomic():
 
                 post = serializer.save(user=request.user)
-
                 for file in files:
-
                     if file.content_type.startswith('image/'):
                         media_type = 'image'
                     else:
@@ -109,8 +110,9 @@ class PostFeedAPIView(APIView):
 
     permission_classes = [IsAuthenticated]
     @extend_schema(
-            request=PostSerializer,
-        )
+        tags=["Post"],
+        summary="Feeds All Post",
+        request=PostSerializer)
     def get(self, request):
         all_posts = Post.objects.all()
         feed_posts = []
@@ -119,7 +121,6 @@ class PostFeedAPIView(APIView):
                 feed_posts.append(post)
                 
         serializer = PostSerializer(feed_posts,many=True, context={'request': request})
-
         return Response(serializer.data,status=status.HTTP_200_OK)
 
 
@@ -127,7 +128,6 @@ class PostFeedAPIView(APIView):
 class PostDetailAPIView(APIView):
 
     permission_classes = [IsAuthenticated]
-    @extend_schema(request=PostSerializer)
     def get(self, request, id):
         post = get_object_or_404(Post, id=id)
         if not can_view_post(request.user, post):
@@ -137,7 +137,10 @@ class PostDetailAPIView(APIView):
 
         return Response(serializer.data,status=status.HTTP_200_OK)
     
-    @extend_schema(request=PostSerializer)
+    @extend_schema(
+        tags=["Post"],
+        summary="Update Your Post",
+        request=PostSerializer)
     def patch(self, request, id):
         post = get_object_or_404(Post, id=id)
 
@@ -153,6 +156,10 @@ class PostDetailAPIView(APIView):
         return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
 
+    @extend_schema(
+        tags=["Post"],
+        summary="Delete Your Post",
+        request=PostSerializer)
     def delete(self, request, id):
         post = get_object_or_404(Post, id=id)
         if post.user_id != request.user.id:
