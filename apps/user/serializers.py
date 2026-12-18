@@ -150,3 +150,23 @@ class ProfileSerializer(serializers.ModelSerializer):
             instance.user.save()
 
         return super().update(instance, validated_data)
+
+
+class SearchSerializer(serializers.ModelSerializer):
+    
+    headline = serializers.CharField(source="profile.headline",read_only=True)
+
+    location = serializers.CharField(source="profile.location",read_only=True)
+
+    avatar = serializers.ImageField(source="profile.avatar",read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "first_name",
+            "last_name",
+            "headline",
+            "location",
+            "avatar"
+        ]
