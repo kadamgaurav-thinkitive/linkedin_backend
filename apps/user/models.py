@@ -75,7 +75,6 @@ class Profile(BaseModel):
     def __str__(self):
         return self.user.email
     
-    
 
 
 class Education(BaseModel):

@@ -5,18 +5,15 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import AllowAny,IsAuthenticated
 from drf_spectacular.utils import extend_schema
 from django.core.exceptions import ValidationError
-from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer
+from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer
 from django.contrib.auth import get_user_model,authenticate
 from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp
-
-
-from django.shortcuts import get_object_or_404
+from django.db.models import Q
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from .models import Profile,Education,Experience
-
+from .models import Profile,Education,Experience,User
 from django.shortcuts import get_object_or_404
-from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from .models import Profile,Education,Experience
+
+
 
 User = get_user_model()
 
@@ -289,6 +286,37 @@ class EducationView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save(profile=profile)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+    
+    
+# To search user from db
+class UserSearchView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        search_query = request.query_params.get("search", "").strip()
+
+        if not search_query:
+            return Response({
+                "message": "Please provide a search query.",
+                "results": []
+            })
+
+        users = User.objects.filter(
+            Q(first_name__icontains=search_query) |
+            Q(last_name__icontains=search_query)
+        ).exclude(
+            id=request.user.id
+        ).select_related("profile")
+
+        serializer = SearchSerializer(users, many=True)
+
+        return Response({
+            "count": users.count(),
+            "results": serializer.data
+        })
 
 # To edit or delete the education details
 class EducationDetailView(APIView):
