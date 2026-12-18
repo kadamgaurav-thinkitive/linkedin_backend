@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-from apps.user.models import BaseModel
+from apps.core.models import BaseModel
 
 
 class Post(BaseModel):

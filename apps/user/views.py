@@ -184,7 +184,7 @@ class ForgetPasswordAPIView(APIView):
     permission_classes = [AllowAny]
     @extend_schema(
             tags=["Authentication"],
-            summary="Verify Login OTP",
+            summary="Forget Password APIView",
             request=ForgetPasswordSerializer
         )
     def post(self,request):
@@ -206,7 +206,7 @@ class ResetPasswordAPIview(APIView):
     permission_classes = [AllowAny]
     @extend_schema(
             tags=["Authentication"],
-            summary="Verify Login OTP",
+            summary="Reset Password APIview",
             request=ResetPasswordSerializer
         )
     def post(self,request):
@@ -243,9 +243,9 @@ class MyProfileView(APIView):
         return Response(serializer.data,status=status.HTTP_200_OK)
     
     @extend_schema(
-    tags=["Authentication"],
-    summary="Update Self profile",
-    request=ProfileSerializer)
+                tags=["Authentication"],
+                summary="Update My Profile APIView",
+                request=ProfileSerializer)
     def patch(self,request):
         profile,_=Profile.objects.create(user=request.user)
         serializer=ProfileSerializer(
@@ -278,7 +278,7 @@ class EducationView(APIView):
     
     @extend_schema(
         tags=["Authentication"],
-        summary="Verify Login OTP",
+        summary="Add Education Detail API View",
         request=EducationSerializer)
     def post(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
@@ -323,9 +323,9 @@ class EducationDetailView(APIView):
     permission_classes=[IsAuthenticated]
     
     @extend_schema(
-    tags=["Authentication"],
-    summary="Verify Login OTP",
-    request=EducationSerializer)
+            tags=["Authentication"],
+            summary="Update the Education Details",
+            request=EducationSerializer)
     def patch(self,request,pk):
         education=get_object_or_404(Education,pk=pk,profile__user=request.user)
         serializer=EducationSerializer(education,data=request.data,partial=True)
@@ -335,7 +335,7 @@ class EducationDetailView(APIView):
     
     @extend_schema(
             tags=["Authentication"],
-            summary="Verify Login OTP",
+            summary="Delete the Education Details",
             request=EducationSerializer)
     def delete(self,request,pk):
         education=get_object_or_404(Education,pk=pk,profile__user=request.user)
@@ -354,7 +354,7 @@ class ExperienceView(APIView):
     
     @extend_schema(
         tags=["Authentication"],
-        summary="Verify Login OTP",
+        summary="Add the Experience Details",
         request=ExperienceSerializer)
     def post(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
@@ -367,7 +367,7 @@ class ExperienceView(APIView):
 class ExperienceDetailView(APIView):
     @extend_schema(
         tags=["Authentication"],
-        summary="Verify Login OTP",
+        summary="Update the Experience Details",
         request=ExperienceSerializer)
     def patch(self,request,pk):
         experience=get_object_or_404(Experience, pk=pk, profile__user=request.user)
@@ -378,7 +378,7 @@ class ExperienceDetailView(APIView):
     
     @extend_schema(
         tags=["Authentication"],
-        summary="Verify Login OTP",
+        summary="Delete the EXperience details",
         request=ExperienceSerializer)
     def delete(self,request,pk):
         experience=get_object_or_404(Experience, pk=pk, profile__user=request.user)

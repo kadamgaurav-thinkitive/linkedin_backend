@@ -13,10 +13,10 @@ urlpatterns = [
     path("users/<int:user_id>/", PublicProfileView.as_view(), name="public-profile"),
     path("users/search/",UserSearchView.as_view(),name='User_search'),
 
-    path("users/me/educations/", EducationView.as_view(), name="education-list-create"),
-    path("users/me/educations/<int:pk>/", EducationDetailView.as_view(), name="education-detail"),
+    path("user/profile/educations/", EducationView.as_view(), name="education-list-create"),
+    path("user/profile/educations/<int:pk>/", EducationDetailView.as_view(), name="education-detail"),
 
-    path("users/me/experiences/", ExperienceView.as_view(), name="experience-list-create"),
-    path("users/me/experiences/<int:pk>/", ExperienceDetailView.as_view(), name="experience-detail"),
+    path("user/profile/experiences/", ExperienceView.as_view(), name="experience-list-create"),
+    path("user/profile/experiences/<int:pk>/", ExperienceDetailView.as_view(), name="experience-detail"),
 
 ]
