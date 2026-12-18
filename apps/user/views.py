@@ -247,13 +247,13 @@ class MyProfileView(APIView):
                 summary="Update My Profile APIView",
                 request=ProfileSerializer)
     def patch(self,request):
-        profile,_=Profile.objects.create(user=request.user)
+        profile,_=Profile.objects.get_or_create(user=request.user)
         serializer=ProfileSerializer(
             profile,
             data=request.data,
             partial=True
             )
-        serializer.is_valid(raise_exception_=True)
+        serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data,status=status.HTTP_200_OK)
 
@@ -282,7 +282,7 @@ class EducationView(APIView):
         request=EducationSerializer)
     def post(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
-        serializer=EducationSerializer(user=request.user)
+        serializer=EducationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save(profile=profile)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -358,7 +358,7 @@ class ExperienceView(APIView):
         request=ExperienceSerializer)
     def post(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
-        serializer=ExperienceSerializer(user=request.user)
+        serializer=ExperienceSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save(profile=profile)
         return Response(serializer.data,status=status.HTTP_201_CREATED)

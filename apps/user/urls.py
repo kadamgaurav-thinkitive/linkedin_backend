@@ -9,7 +9,7 @@ urlpatterns = [
     path("auth/reset_password/",ResetPasswordAPIview.as_view()),
     # path("auth/token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
 
-    path("users/profile/", MyProfileView.as_view(), name="my-profile"),
+    path("user/profile/", MyProfileView.as_view(), name="my-profile"),
     path("users/<int:user_id>/", PublicProfileView.as_view(), name="public-profile"),
     path("users/search/",UserSearchView.as_view(),name='User_search'),
 
