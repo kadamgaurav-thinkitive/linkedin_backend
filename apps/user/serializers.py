@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import User, Profile, Education, Experience , Connection
 from django.contrib.auth.password_validation import validate_password
+from django.db.models import Q
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -153,39 +154,6 @@ class ProfileSerializer(serializers.ModelSerializer):
 
         return super().update(instance, validated_data)
     
- 
- 
- 
-class ConnectionSerializer(serializers.ModelSerializer):
-
-    sender = serializers.ReadOnlyField(source="sender.email")
-
-    receiver = serializers.PrimaryKeyRelatedField(
-        queryset=Connection._meta.get_field("receiver").remote_field.model.objects.all()
-    )
-
-    class Meta:
-        model = Connection
-        fields = ["id", "sender", "receiver", "status"]
-        read_only_fields = ["id", "sender", "status"]
-
-    def validate(self, attrs):
-        request = self.context.get("request")
-        receiver = attrs.get("receiver")
-        if request.user == receiver:
-            raise serializers.ValidationError("You cannot send a connection request to yourself."
-            )
-
-        if Connection.objects.filter(
-            sender=request.user,
-            receiver=receiver).exists():
-            raise serializers.ValidationError("Connection request already exists.")
-        return attrs
-
-    def create(self, validated_data):
-        validated_data["sender"] = self.context["request"].user
-        return super().create(validated_data)
-
 class SearchSerializer(serializers.ModelSerializer):
     
     headline = serializers.CharField(source="profile.headline",read_only=True)
@@ -204,3 +172,37 @@ class SearchSerializer(serializers.ModelSerializer):
             "location",
             "avatar"
         ]
+
+
+class ConnectionSerializer(serializers.ModelSerializer):
+    sender_email = serializers.ReadOnlyField(source="sender.email")
+    receiver_email = serializers.ReadOnlyField(source="receiver.email")
+
+    class Meta:
+        model = Connection
+        fields = ["id", "sender", "sender_email", "receiver", "receiver_email", "status", "created_at"]
+        read_only_fields = ["id", "sender", "sender_email", "receiver_email", "status", "created_at"]
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        receiver = attrs.get("receiver")
+
+        if user == receiver:
+            raise serializers.ValidationError("You cannot connect with yourself.")
+
+        already_exists = Connection.objects.filter(
+            Q(sender=user, receiver=receiver) | Q(sender=receiver, receiver=user)
+        ).exists()
+
+        if already_exists:
+            raise serializers.ValidationError("Connection or pending request already exists.")
+
+        return attrs
+
+    def create(self, validated_data):
+        validated_data["sender"] = self.context["request"].user
+        return super().create(validated_data)
+
+
+class ConnectionUpdateSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=["ACCEPTED", "REJECTED"])

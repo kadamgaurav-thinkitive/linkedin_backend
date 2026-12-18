@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import RegisterView,VerifyRegistrationOTPView,LoginAPIView,VerifyLoginOTPView,ForgetPasswordAPIView,ResetPasswordAPIview, MyProfileView, PublicProfileView, EducationView, EducationDetailView,ExperienceView, ExperienceDetailView,UserSearchView
+from .views import RegisterView,VerifyRegistrationOTPView,LoginAPIView,VerifyLoginOTPView,ForgetPasswordAPIView,ResetPasswordAPIview, MyProfileView, PublicProfileView, EducationView, EducationDetailView,ExperienceView, ExperienceDetailView,UserSearchView,ConnectionListCreateView, PendingConnectionView, ConnectionDetailView
 urlpatterns = [
     path("auth/register/",RegisterView.as_view(), name="auth-register"),
     path("auth/verify-otp/", VerifyRegistrationOTPView.as_view(), name="auth-verify-otp"),
@@ -18,5 +18,10 @@ urlpatterns = [
 
     path("user/profile/experiences/", ExperienceView.as_view(), name="experience-list-create"),
     path("user/profile/experiences/<int:pk>/", ExperienceDetailView.as_view(), name="experience-detail"),
+
+    path("connections/", ConnectionListCreateView.as_view(), name="connections-list-create"),
+    path("connections/pending/", PendingConnectionView.as_view(), name="connections-pending"),
+    path("connections/<int:pk>/", ConnectionDetailView.as_view(), name="connection-detail"),
+
 
 ]
