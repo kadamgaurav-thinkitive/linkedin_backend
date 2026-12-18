@@ -1,8 +1,9 @@
 from django.conf import settings
 from django.db import models
+from apps.user.models import BaseModel
 
 
-class Post(models.Model):
+class Post(BaseModel):
 
     VISIBILITY_CHOICES = (
         ('public', 'Public'),
@@ -21,7 +22,7 @@ class Post(models.Model):
         return f"Post by {self.user.email}"
 
 
-class PostMedia(models.Model):
+class PostMedia(BaseModel):
 
     MEDIA_CHOICES = (
         ('image', 'Image'),
