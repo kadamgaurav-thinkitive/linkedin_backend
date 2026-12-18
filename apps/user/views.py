@@ -5,12 +5,14 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import AllowAny,IsAuthenticated
 from drf_spectacular.utils import extend_schema
 from django.core.exceptions import ValidationError
-from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer
+
+from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer, ConnectionSerializer, ConnectionUpdateSerializer
+
 from django.contrib.auth import get_user_model,authenticate
 from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp
 from django.db.models import Q
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from .models import Profile,Education,Experience,User
+from .models import Profile,Education,Experience,User,Connection
 from django.shortcuts import get_object_or_404
 
 
@@ -391,19 +393,82 @@ class ExperienceDetailView(APIView):
 
 
 
-#Connection API
+#Connection APIView
 
-class ConnectionCreateView(APIView):
+# List My Accepted Connections & Send Connection Request 
+class ConnectionListCreateView(APIView):
     permission_classes = [IsAuthenticated]
-    
-    def post(self,request):
-        
-        serializer = ConnectionSerializer(data=request.data,context={"request": request})
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data,status=status.HTTP_201_CREATED)
-        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
-    
 
+    @extend_schema(
+        tags=["Connections"], 
+        summary="List Accepted Connections")
+    def get(self, request):
+        connections = Connection.objects.filter(
+            Q(sender=request.user) | Q(receiver=request.user),
+            status="ACCEPTED"
+        )
+        serializer = ConnectionSerializer(connections, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @extend_schema(
+        tags=["Connections"],
+        summary="Send Connection Request",
+        request=ConnectionSerializer)
+    def post(self, request):
+        serializer = ConnectionSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+# See Pending Requests Incoming & Sent
+class PendingConnectionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Connections"],
+        summary="List Pending Requests")
+    def get(self, request):
+        incoming = Connection.objects.filter(receiver=request.user, status="PENDING")
+        outgoing = Connection.objects.filter(sender=request.user, status="PENDING")
+
+        return Response({
+            "incoming": ConnectionSerializer(incoming, many=True).data,
+            "outgoing": ConnectionSerializer(outgoing, many=True).data,
+        }, status=status.HTTP_200_OK)
+
+
+# Accept / Reject Request (PATCH) & Remove / Withdraw Connection (DELETE)
+class ConnectionDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Connections"],
+        summary="Accept or Reject Request", 
+        request=ConnectionUpdateSerializer)
+    def patch(self, request, pk):
+        connection = get_object_or_404(
+            Connection,
+            pk=pk,
+            receiver=request.user,
+            status="PENDING"
+        )
+        serializer = ConnectionUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        connection.status = serializer.validated_data["status"]
+        connection.save(update_fields=["status", "updated_at"])
+
+        return Response(ConnectionSerializer(connection).data, status=status.HTTP_200_OK)
+
+    @extend_schema(tags=["Connections"], summary="Remove Connection or Withdraw Request")
+    def delete(self, request, pk):
+        connection = get_object_or_404(
+            Connection,
+            Q(sender=request.user) | Q(receiver=request.user),
+            pk=pk
+        )
+        connection.delete()
+        return Response({"message": "Connection removed."}, status=status.HTTP_204_NO_CONTENT)
 
 
