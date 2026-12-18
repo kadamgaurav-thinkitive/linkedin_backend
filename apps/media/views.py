@@ -151,6 +151,7 @@ class PostDetailAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN)
         post.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
 
 class PostMediaAPIView(APIView):
     permission_classes = [IsAuthenticated]

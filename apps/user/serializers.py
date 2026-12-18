@@ -1,8 +1,11 @@
 from rest_framework import serializers
-from .models import User
-
+from .models import User, Profile, Education, Experience
+from django.contrib.auth.password_validation import validate_password
 class RegisterSerializer(serializers.Serializer):
-
+    
+    
+    first_name = serializers.CharField(max_length = 100)
+    last_name = serializers.CharField(max_length = 100)
     email = serializers.EmailField()
     password = serializers.CharField(
         write_only=True,
@@ -24,6 +27,15 @@ class RegisterSerializer(serializers.Serializer):
             )
 
         return value
+    
+class VerifyOTPSerializer(serializers.Serializer):
+
+    email = serializers.EmailField()
+
+    otp = serializers.CharField(
+        min_length=6,
+        max_length=6
+    )
 
 class LoginSerializer(serializers.Serializer):
 
@@ -56,7 +68,85 @@ class LoginSerializer(serializers.Serializer):
 
         return data
 
-class VerifyOTPSerializer(serializers.Serializer):
+class VerifyLoginOTPSerializer(serializers.Serializer):
+
     email = serializers.EmailField()
-    otp = serializers.CharField(max_length=6, min_length=6)
-    purpose = serializers.ChoiceField(choices=["email_verification", "login"])
+
+    otp = serializers.CharField(
+        min_length=6,
+        max_length=6
+    )
+    
+class ForgetPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    
+    
+class ResetPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    otp = serializers.CharField(min_length=6, max_length=6)
+    new_password = serializers.CharField(
+        write_only=True,
+        validators=[validate_password]
+    )
+    confirm_password = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({
+                "confirm_password": "Passwords do not match."
+            })
+
+        return attrs
+
+
+class EducationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Education
+        fields = [
+            "id","profile","institution","degree","field_of_study","start_date","end_date","grade","description","created_at","updated_at",
+        ]
+        read_only_fields = ["id", "profile", "created_at", "updated_at"]
+
+
+class ExperienceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Experience
+        fields = [
+            "id",
+            "profile",
+            "company_name",
+            "job_title",
+            "employment_type",
+            "location",
+            "start_date",
+            "end_date",
+            "is_current",
+            "description",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "profile", "created_at", "updated_at"]
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(source="user.email", read_only=True)
+    first_name = serializers.CharField(source="user.first_name", required=False)
+    last_name = serializers.CharField(source="user.last_name", required=False)
+
+    educations = EducationSerializer(many=True, read_only=True)
+    experiences = ExperienceSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Profile
+        fields = [
+            "id","email","first_name","last_name","headline","bio","location","avatar","cover_photo","open_to_work","website_url","educations","experiences",
+        ]
+
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop("user", None)
+        if user_data:
+            instance.user.first_name = user_data.get("first_name", instance.user.first_name)
+            instance.user.last_name = user_data.get("last_name", instance.user.last_name)
+            instance.user.save()
+
+        return super().update(instance, validated_data)

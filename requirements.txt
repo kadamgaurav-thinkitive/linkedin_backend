@@ -9,3 +9,4 @@ drf-spectacular
 django-environ
 django-cors-headers
 Pillow
+python-decouple
