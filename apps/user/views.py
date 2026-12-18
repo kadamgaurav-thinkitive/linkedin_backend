@@ -14,6 +14,7 @@ from .models import Profile,Education,Experience,User
 from django.shortcuts import get_object_or_404
 
 
+from .serializers import ConnectionSerializer
 
 User = get_user_model()
 
@@ -390,8 +391,19 @@ class ExperienceDetailView(APIView):
 
 
 
+#Connection API
 
-
+class ConnectionCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def post(self,request):
+        
+        serializer = ConnectionSerializer(data=request.data,context={"request": request})
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data,status=status.HTTP_201_CREATED)
+        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+    
 
 
 

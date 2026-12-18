@@ -1,6 +1,8 @@
 from rest_framework import serializers
-from .models import User, Profile, Education, Experience
+from .models import User, Profile, Education, Experience , Connection
 from django.contrib.auth.password_validation import validate_password
+
+
 class RegisterSerializer(serializers.Serializer):
     
     
@@ -150,7 +152,39 @@ class ProfileSerializer(serializers.ModelSerializer):
             instance.user.save()
 
         return super().update(instance, validated_data)
+    
+ 
+ 
+ 
+class ConnectionSerializer(serializers.ModelSerializer):
 
+    sender = serializers.ReadOnlyField(source="sender.email")
+
+    receiver = serializers.PrimaryKeyRelatedField(
+        queryset=Connection._meta.get_field("receiver").remote_field.model.objects.all()
+    )
+
+    class Meta:
+        model = Connection
+        fields = ["id", "sender", "receiver", "status"]
+        read_only_fields = ["id", "sender", "status"]
+
+    def validate(self, attrs):
+        request = self.context.get("request")
+        receiver = attrs.get("receiver")
+        if request.user == receiver:
+            raise serializers.ValidationError("You cannot send a connection request to yourself."
+            )
+
+        if Connection.objects.filter(
+            sender=request.user,
+            receiver=receiver).exists():
+            raise serializers.ValidationError("Connection request already exists.")
+        return attrs
+
+    def create(self, validated_data):
+        validated_data["sender"] = self.context["request"].user
+        return super().create(validated_data)
 
 class SearchSerializer(serializers.ModelSerializer):
     
