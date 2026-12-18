@@ -6,10 +6,10 @@ from rest_framework.permissions import AllowAny,IsAuthenticated
 from drf_spectacular.utils import extend_schema
 from django.core.exceptions import ValidationError
 
-from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer, ConnectionSerializer, ConnectionUpdateSerializer
+from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ResendRegistrationLoginOtpSerializer,ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer, ConnectionSerializer, ConnectionUpdateSerializer
 
 from django.contrib.auth import get_user_model,authenticate
-from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp
+from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp,resend_registration_otp,resend_login_otp
 from django.db.models import Q
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from .models import Profile,Education,Experience,User,Connection
@@ -86,6 +86,45 @@ class VerifyRegistrationOTPView(APIView):
                 {"error": e.detail},
                 status=status.HTTP_400_BAD_REQUEST
             )
+            
+class ResendLoginOTPView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Resend Login OTP",
+        request=ResendRegistrationLoginOtpSerializer,
+    )
+    def post(self, request):
+        serializer = ResendRegistrationLoginOtpSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
+
+        resend_login_otp(email)
+
+        return Response(
+            {"message": "Login OTP sent successfully."},
+            status=status.HTTP_200_OK
+        )
+class ResendRegistrationOTPView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Resend Login OTP",
+        request=ResendRegistrationLoginOtpSerializer,
+    )
+    def post(self, request):
+        serializer = ResendRegistrationLoginOtpSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
+
+        resend_registration_otp(email)
+
+        return Response(
+            {"message": "Login OTP sent successfully."},
+            status=status.HTTP_200_OK
+        )
 class LoginAPIView(APIView):
 
     authentication_classes = []
@@ -103,33 +142,27 @@ class LoginAPIView(APIView):
 
         email = serializer.validated_data["email"]
         password = serializer.validated_data["password"]
-
-        user = authenticate(
-            request,
+        user = authenticate(request,
             **{
                 User.USERNAME_FIELD: email,
                 "password": password
             }
         )
-
         if not user:
             return Response(
                 {"error": "Invalid email or password."},
                 status=status.HTTP_401_UNAUTHORIZED
             )
-
         if not user.is_active:
             return Response(
                 {"error": "Account is inactive."},
                 status=status.HTTP_403_FORBIDDEN
             )
-
         if not user.is_email_verified:
             return Response(
                 {"error": "Please verify your email first."},
                 status=status.HTTP_403_FORBIDDEN
             )
-
         send_login_otp(user.id)
 
         return Response(

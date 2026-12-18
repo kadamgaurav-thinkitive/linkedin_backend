@@ -6,7 +6,6 @@ from django.db.models import Q
 
 class RegisterSerializer(serializers.Serializer):
     
-    
     first_name = serializers.CharField(max_length = 100)
     last_name = serializers.CharField(max_length = 100)
     email = serializers.EmailField()
@@ -31,6 +30,11 @@ class RegisterSerializer(serializers.Serializer):
 
         return value
     
+class ResendRegistrationLoginOtpSerializer(serializers.Serializer):
+    
+    email = serializers.EmailField()
+    
+
 class VerifyOTPSerializer(serializers.Serializer):
 
     email = serializers.EmailField()
