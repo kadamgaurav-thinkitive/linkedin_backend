@@ -3,6 +3,7 @@ from django.db import models
 from apps.user.models import BaseModel
 
 class Post(BaseModel):
+    
     VISIBILITY_CHOICES = (
         ("PUBLIC", "Public"),
         ("CONNECTIONS_ONLY", "Connections Only"),
