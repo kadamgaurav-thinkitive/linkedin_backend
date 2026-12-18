@@ -1,8 +1,7 @@
-from celery import shared_task
 import time
 from django.core.mail import send_mail
 
-@shared_task
+
 def send_email_task(subject, message, recipient):
 
     send_mail(
@@ -16,7 +15,7 @@ def send_email_task(subject, message, recipient):
     return f"Email successfully sent to {recipient}"
 
 
-@shared_task
+
 def send_welcome_email_task(email, first_name):
 
     send_mail(

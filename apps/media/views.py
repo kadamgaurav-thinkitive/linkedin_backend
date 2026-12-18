@@ -44,6 +44,7 @@ class PostCreateAPIView(APIView):
     
     permission_classes = [IsAuthenticated]
     parser_classes = [ MultiPartParser,FormParser,JSONParser]    
+    
     @extend_schema(
         request=inline_serializer(
             name='PostCreateRequest',
@@ -57,9 +58,9 @@ class PostCreateAPIView(APIView):
             }
         ),
         responses={201: PostSerializer},
-        description="Navin Post ani Media (Images/Videos) create karnyasathi"
+        
     )
-    parser_classes = [ MultiPartParser,FormParser,JSONParser]
+            
     @extend_schema(
         tags=["Post"],
         summary="Post Create",
