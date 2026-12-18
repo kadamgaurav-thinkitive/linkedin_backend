@@ -183,7 +183,7 @@ class VerifyLoginOTPView(APIView):
 class ForgetPasswordAPIView(APIView):
     permission_classes = [AllowAny]
     @extend_schema(
-            tags=["Authentication"],
+            tags=["Password"],
             summary="Forget Password APIView",
             request=ForgetPasswordSerializer
         )
@@ -205,7 +205,7 @@ class ForgetPasswordAPIView(APIView):
 class ResetPasswordAPIview(APIView):
     permission_classes = [AllowAny]
     @extend_schema(
-            tags=["Authentication"],
+            tags=["Password"],
             summary="Reset Password APIview",
             request=ResetPasswordSerializer
         )
@@ -243,7 +243,7 @@ class MyProfileView(APIView):
         return Response(serializer.data,status=status.HTTP_200_OK)
     
     @extend_schema(
-                tags=["Authentication"],
+                tags=["User Profile"],
                 summary="Update My Profile APIView",
                 request=ProfileSerializer)
     def patch(self,request):
@@ -277,7 +277,7 @@ class EducationView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
     
     @extend_schema(
-        tags=["Authentication"],
+        tags=["Education"],
         summary="Add Education Detail API View",
         request=EducationSerializer)
     def post(self,request):
@@ -323,7 +323,7 @@ class EducationDetailView(APIView):
     permission_classes=[IsAuthenticated]
     
     @extend_schema(
-            tags=["Authentication"],
+            tags=["Education"],
             summary="Update the Education Details",
             request=EducationSerializer)
     def patch(self,request,pk):
@@ -334,7 +334,7 @@ class EducationDetailView(APIView):
         return Response(serializer.data,status=status.HTTP_200_OK)
     
     @extend_schema(
-            tags=["Authentication"],
+            tags=["Education"],
             summary="Delete the Education Details",
             request=EducationSerializer)
     def delete(self,request,pk):
@@ -353,7 +353,7 @@ class ExperienceView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
     
     @extend_schema(
-        tags=["Authentication"],
+        tags=["Experience"],
         summary="Add the Experience Details",
         request=ExperienceSerializer)
     def post(self,request):
@@ -366,7 +366,7 @@ class ExperienceView(APIView):
 # To edit and delete the Work 
 class ExperienceDetailView(APIView):
     @extend_schema(
-        tags=["Authentication"],
+        tags=["Experience"],
         summary="Update the Experience Details",
         request=ExperienceSerializer)
     def patch(self,request,pk):
@@ -377,7 +377,7 @@ class ExperienceDetailView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
     
     @extend_schema(
-        tags=["Authentication"],
+        tags=["Experience"],
         summary="Delete the EXperience details",
         request=ExperienceSerializer)
     def delete(self,request,pk):
