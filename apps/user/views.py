@@ -128,7 +128,7 @@ class LoginAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        send_login_otp.delay(user.id)
+        send_login_otp(user.id)
 
         return Response(
             {
@@ -192,7 +192,7 @@ class ForgetPasswordAPIView(APIView):
         serializer = ForgetPasswordSerializer(data = request.data)
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data['email']
-        send_password_reset_otp_task.delay(email)
+        send_password_reset_otp_task(email)
         return Response(
             {
                 "message": (

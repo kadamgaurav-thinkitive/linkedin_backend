@@ -6,7 +6,7 @@ def send_password_reset_otp(user):
 
     otp = generate_otp(user, "password_reset")
 
-    send_email_task.delay(
+    send_email_task(
         "Linkdin Password Reset OTP",
         f"""
 Hello {user.first_name},

@@ -1,10 +1,11 @@
 import secrets
+from django.db import transaction, IntegrityError
 from django.core.cache import cache
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password, check_password
 from rest_framework.exceptions import ValidationError
 from .tasks import send_email_task
-from celery import shared_task
+
 User = get_user_model()
 
 OTP_EXPIRY = 300
@@ -60,7 +61,7 @@ def send_registration_otp(email, registration_data):
         timeout=OTP_EXPIRY
     )
 
-    send_email_task.delay(
+    send_email_task(
         "LinkedIn - Email Verification",
         f"Your verification OTP is {otp}. Valid for 5 minutes.",
         email
@@ -114,7 +115,7 @@ def verify_user_otp(email, otp_value, purpose):
 
     return user
 
-from django.db import transaction, IntegrityError
+
 
 
 def verify_registration_otp(email, otp_value):
@@ -168,7 +169,7 @@ def verify_registration_otp(email, otp_value):
 
     return user
 
-@shared_task
+
 def send_login_otp(user_id):
 
     User = get_user_model()
@@ -185,7 +186,7 @@ def send_login_otp(user_id):
     return "Login OTP sent successfully"
 
 
-@shared_task
+
 def send_password_reset_otp_task(email):
 
     user = User.objects.filter(
