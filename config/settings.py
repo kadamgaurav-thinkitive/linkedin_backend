@@ -178,6 +178,24 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+        'rest_framework.throttling.ScopedRateThrottle'
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '30/min',
+        'user': '120/min',
+        
+        
+        'register': '6/hour',
+        'login': '10/min',
+        'verify_otp': '5/min',
+        'resend_otp': '3/min',
+        'password_reset': '5/hour',
+
+    }
 }
 
 SIMPLE_JWT = {

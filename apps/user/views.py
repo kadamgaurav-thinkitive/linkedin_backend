@@ -21,7 +21,8 @@ from .serializers import ConnectionSerializer
 User = get_user_model()
 
 class RegisterView(APIView):
-
+    
+    throttle_scope = 'register'
     authentication_classes = []
     permission_classes = [AllowAny]
 
@@ -53,6 +54,7 @@ class RegisterView(APIView):
 
 class VerifyRegistrationOTPView(APIView):
 
+    throttle_scope = 'verify_otp'
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -88,6 +90,8 @@ class VerifyRegistrationOTPView(APIView):
             )
             
 class ResendLoginOTPView(APIView):
+    
+    throttle_scope = 'resend_otp'
     authentication_classes = []
     permission_classes = [AllowAny]
     @extend_schema(
@@ -107,6 +111,8 @@ class ResendLoginOTPView(APIView):
             status=status.HTTP_200_OK
         )
 class ResendRegistrationOTPView(APIView):
+    
+    throttle_scope = 'resend_otp'
     authentication_classes = []
     permission_classes = [AllowAny]
     @extend_schema(
@@ -127,6 +133,7 @@ class ResendRegistrationOTPView(APIView):
         )
 class LoginAPIView(APIView):
 
+    throttle_scope = 'login'
     authentication_classes = []
     permission_classes = [AllowAny]
 
@@ -176,6 +183,7 @@ class LoginAPIView(APIView):
 
 class VerifyLoginOTPView(APIView):
 
+    throttle_scope = 'verify_otp'
     authentication_classes = []
     permission_classes = [AllowAny]
 
@@ -217,6 +225,8 @@ class VerifyLoginOTPView(APIView):
         
 
 class ForgetPasswordAPIView(APIView):
+    
+    throttle_scope = 'password_reset'
     permission_classes = [AllowAny]
     @extend_schema(
             tags=["Password"],
@@ -239,6 +249,8 @@ class ForgetPasswordAPIView(APIView):
         )
 
 class ResetPasswordAPIview(APIView):
+    
+    throttle_scope = 'password_reset'
     permission_classes = [AllowAny]
     @extend_schema(
             tags=["Password"],
@@ -293,7 +305,7 @@ class MyProfileView(APIView):
         serializer.save()
         return Response(serializer.data,status=status.HTTP_200_OK)
 
-# To see theb public profile
+# To see the public profile
 class PublicProfileView(APIView):
     permission_classes=[IsAuthenticated]
 
@@ -341,10 +353,9 @@ class UserSearchView(APIView):
             })
 
         users = User.objects.filter(
-            Q(first_name__icontains=search_query) |
-            Q(last_name__icontains=search_query)
-        ).exclude(
-            id=request.user.id
+            Q(first_name__icontains=search_query) | Q(last_name__icontains=search_query)   
+        ).exclude(    
+            id=request.user.id    
         ).select_related("profile")
 
         serializer = SearchSerializer(users, many=True)
