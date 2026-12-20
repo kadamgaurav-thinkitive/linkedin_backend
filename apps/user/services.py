@@ -43,7 +43,6 @@ def generate_otp(user, purpose):
         0,
         timeout=OTP_EXPIRY
     )
-
     return otp
 
 def send_registration_otp(email, registration_data):
@@ -69,22 +68,53 @@ def send_registration_otp(email, registration_data):
 
     return True
 
+def resend_registration_otp(email):
+
+    registration_data = cache.get(f"registration:{email}")
+    if not registration_data:
+        raise ValidationError(
+            "Registration session expired. Please register again."
+        )
+    otp = generate_otp(email, "email_verification")
+
+    send_email_task(
+        "LinkedIn - Email Verification",
+        f"Your verification OTP is {otp}. Valid for 5 minutes.",
+        email
+    )
+    return True
+
+
+def resend_login_otp(email):
+
+    user = User.objects.filter(email=email).first()
+    if not user:
+        raise ValidationError("Invalid email.")
+    if not user.is_active:
+        raise ValidationError("Account is inactive.")
+    if not user.is_email_verified:
+        raise ValidationError("Please verify your email first.")
+
+    otp = generate_otp(user, "login")
+    
+    send_email_task(
+        "LinkedIn - Login OTP",
+        f"Your login OTP is {otp}. Valid for 5 minutes.",
+        email
+    )
+    return True
+
 def verify_user_otp(email, otp_value, purpose):
 
     user = User.objects.filter(email=email).first()
-
     if not user:
         raise ValidationError("Invalid email or OTP.")
-
     if not user.is_active:
         raise ValidationError("Account is inactive.")
-
     if purpose == "login" and not user.is_email_verified:
         raise ValidationError("Please verify your email first.")
-
     if purpose == "email_verification" and user.is_email_verified:
         raise ValidationError("Email is already verified.")
-    
     if purpose == "password_reset":
         pass
 

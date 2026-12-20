@@ -1,5 +1,16 @@
 from django.urls import path
-from .views import RegisterView,VerifyRegistrationOTPView,LoginAPIView,VerifyLoginOTPView,ForgetPasswordAPIView,ResetPasswordAPIview, MyProfileView, PublicProfileView, EducationView, EducationDetailView,ExperienceView, ExperienceDetailView,UserSearchView,ConnectionListCreateView, PendingConnectionView, ConnectionDetailView
+from .views import  ( 
+                RegisterView,VerifyRegistrationOTPView,
+                LoginAPIView,VerifyLoginOTPView,
+                ForgetPasswordAPIView,ResetPasswordAPIview,
+                MyProfileView,PublicProfileView,
+                EducationView, EducationDetailView,ExperienceView,
+                ExperienceDetailView,UserSearchView,
+                ConnectionListCreateView,PendingConnectionView, 
+                ConnectionDetailView,ResendLoginOTPView,
+                ResendRegistrationOTPView )
+
+
 urlpatterns = [
     path("auth/register/",RegisterView.as_view(), name="auth-register"),
     path("auth/verify-otp/", VerifyRegistrationOTPView.as_view(), name="auth-verify-otp"),
@@ -7,6 +18,8 @@ urlpatterns = [
     path("auth/login/verify-otp/",VerifyLoginOTPView.as_view()),
     path("auth/forgot_password/",ForgetPasswordAPIView.as_view()),
     path("auth/reset_password/",ResetPasswordAPIview.as_view()),
+    path("auth/resend_login_otp/",ResendLoginOTPView.as_view()),
+    path("auth/resend_registration_otp/",ResendRegistrationOTPView.as_view()),
     # path("auth/token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
 
     path("user/profile/", MyProfileView.as_view(), name="my-profile"),
