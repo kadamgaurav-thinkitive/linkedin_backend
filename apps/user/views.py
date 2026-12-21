@@ -1,9 +1,9 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework import status
+from rest_framework import status,serializers
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import AllowAny,IsAuthenticated
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema,inline_serializer,OpenApiParameter
 from django.core.exceptions import ValidationError
 
 from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ResendRegistrationLoginOtpSerializer,ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer, ConnectionSerializer, ConnectionUpdateSerializer
@@ -30,15 +30,22 @@ class RegisterView(APIView):
         tags=["Authentication"],
         summary="Register User",
         description="Register a user and send email verification OTP.",
-        request=RegisterSerializer,)
+        request=RegisterSerializer,
+        responses={
+            200: inline_serializer(
+                name="RegisterResponse",
+                fields={
+                    "message": serializers.CharField(),
+                    "email": serializers.EmailField(),
+                }
+            )
+        }
+        )
     def post(self, request):
-
         serializer = RegisterSerializer(data=request.data)
-
         serializer.is_valid(raise_exception=True)
 
         registration_data = serializer.validated_data
-        # Service handles OTP generation, Redis storage and email
         send_registration_otp(
         email=registration_data["email"],
         registration_data=registration_data
@@ -61,7 +68,17 @@ class VerifyRegistrationOTPView(APIView):
         tags=["Authentication"],
         summary="Verify Registration OTP",
         description="Verify email OTP and create user account.",
-        request=VerifyOTPSerializer
+        request=VerifyOTPSerializer,
+        responses={
+            201: inline_serializer(
+                name="VerifyRegistrationOTPResponse",
+                fields={
+                    "message": serializers.CharField(),
+                    "email": serializers.EmailField(),
+                    "is_email_verified": serializers.BooleanField(),
+                }
+            )
+        }
     )
     def post(self, request):
 
@@ -98,6 +115,12 @@ class ResendLoginOTPView(APIView):
         tags=["Authentication"],
         summary="Resend Login OTP",
         request=ResendRegistrationLoginOtpSerializer,
+        responses={
+           200: inline_serializer(
+               name="ResendLoginOTPResponse",
+               fields={"message": serializers.CharField()}
+           )
+        }
     )
     def post(self, request):
         serializer = ResendRegistrationLoginOtpSerializer(data=request.data)
@@ -119,6 +142,12 @@ class ResendRegistrationOTPView(APIView):
         tags=["Authentication"],
         summary="Resend Login OTP",
         request=ResendRegistrationLoginOtpSerializer,
+        responses={
+            200: inline_serializer(
+                name="ResendRegistrationOTPResponse",
+                fields={"message": serializers.CharField()}
+            )
+        }
     )
     def post(self, request):
         serializer = ResendRegistrationLoginOtpSerializer(data=request.data)
@@ -140,7 +169,17 @@ class LoginAPIView(APIView):
     @extend_schema(
         tags=["Authentication"],
         summary="Login User",
-        request=LoginSerializer
+        request=LoginSerializer,
+        responses={
+            200: inline_serializer(
+                name="LoginStep1Response",
+                fields={
+                    "message": serializers.CharField(),
+                    "email": serializers.EmailField(),
+                    "next_step": serializers.CharField(),
+                }
+            )
+        }
     )
     def post(self, request):
 
@@ -190,7 +229,29 @@ class VerifyLoginOTPView(APIView):
     @extend_schema(
         tags=["Authentication"],
         summary="Verify Login OTP",
-        request=VerifyLoginOTPSerializer
+        request=VerifyLoginOTPSerializer,
+        responses={
+            200: inline_serializer(
+                name="VerifyLoginOTPResponse",
+                fields={
+                    "message": serializers.CharField(),
+                    "user": inline_serializer(
+                        name="LoginUserDetail",
+                        fields={
+                            "id": serializers.IntegerField(),
+                            "email": serializers.EmailField(),
+                        }
+                    ),
+                    "tokens": inline_serializer(
+                        name="JWTTokensDetail",
+                        fields={
+                            "refresh": serializers.CharField(),
+                            "access": serializers.CharField(),
+                        }
+                    ),
+                }
+            )
+        }
     )
     def post(self, request):
 
@@ -231,7 +292,13 @@ class ForgetPasswordAPIView(APIView):
     @extend_schema(
             tags=["Password"],
             summary="Forget Password APIView",
-            request=ForgetPasswordSerializer
+            request=ForgetPasswordSerializer,
+            responses={
+                200: inline_serializer(
+                name="ForgetPasswordResponse",
+                fields={"message": serializers.CharField()}
+                )
+            }
         )
     def post(self,request):
         serializer = ForgetPasswordSerializer(data = request.data)
@@ -255,7 +322,13 @@ class ResetPasswordAPIview(APIView):
     @extend_schema(
             tags=["Password"],
             summary="Reset Password APIview",
-            request=ResetPasswordSerializer
+            request=ResetPasswordSerializer,
+            responses={
+                200: inline_serializer(
+                name="ResetPasswordResponse",
+                fields={"message": serializers.CharField()}
+                )
+            }
         )
     def post(self,request):
         serializer = ResetPasswordSerializer(data = request.data)
@@ -285,6 +358,11 @@ class MyProfileView(APIView):
     permission_classes=[IsAuthenticated]
     parser_classes=[MultiPartParser,FormParser,JSONParser]
 
+    @extend_schema(
+        tags=["User Profile"],
+        summary="Get My Profile",
+        responses={200: ProfileSerializer} 
+    )
     def get(self,request):
         profile, _ = Profile.objects.get_or_create(user=request.user)
         serializer=ProfileSerializer(profile)
@@ -293,7 +371,9 @@ class MyProfileView(APIView):
     @extend_schema(
                 tags=["User Profile"],
                 summary="Update My Profile APIView",
-                request=ProfileSerializer)
+                request=ProfileSerializer,
+                responses={200: ProfileSerializer}
+                )
     def patch(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
         serializer=ProfileSerializer(
@@ -309,6 +389,11 @@ class MyProfileView(APIView):
 class PublicProfileView(APIView):
     permission_classes=[IsAuthenticated]
 
+    @extend_schema(
+        tags=["User Profile"],
+        summary="Get Public Profile by User ID",
+        responses={200: ProfileSerializer}
+    )
     def get(self, request, user_id):
         profile = get_object_or_404(Profile, user_id=user_id)
         serializer=ProfileSerializer(profile)
@@ -318,6 +403,11 @@ class PublicProfileView(APIView):
 class EducationView(APIView):
     permission_classes=[IsAuthenticated]
 
+    @extend_schema(
+        tags=["Education"],
+        summary="List My Education Details",
+        responses={200: EducationSerializer(many=True)}
+    )
     def get(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
         educations=profile.educations.all()
@@ -327,7 +417,9 @@ class EducationView(APIView):
     @extend_schema(
         tags=["Education"],
         summary="Add Education Detail API View",
-        request=EducationSerializer)
+        request=EducationSerializer,
+        responses={201: EducationSerializer}
+        )
     def post(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
         serializer=EducationSerializer(data=request.data)
@@ -342,10 +434,22 @@ class UserSearchView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=["User Profile"],
+        summary="Search Users",
+        parameters=[
+            OpenApiParameter(
+                name="search",
+                description="Search by first name or last name",
+                required=True,
+                type=str
+            )
+        ],
+        responses={200: SearchSerializer(many=True)}
+    )
+
     def get(self, request):
-
         search_query = request.query_params.get("search", "").strip()
-
         if not search_query:
             return Response({
                 "message": "Please provide a search query.",
@@ -372,7 +476,9 @@ class EducationDetailView(APIView):
     @extend_schema(
             tags=["Education"],
             summary="Update the Education Details",
-            request=EducationSerializer)
+            request=EducationSerializer,
+            responses={200: EducationSerializer}
+            )
     def patch(self,request,pk):
         education=get_object_or_404(Education,pk=pk,profile__user=request.user)
         serializer=EducationSerializer(education,data=request.data,partial=True)
@@ -381,9 +487,10 @@ class EducationDetailView(APIView):
         return Response(serializer.data,status=status.HTTP_200_OK)
     
     @extend_schema(
-            tags=["Education"],
-            summary="Delete the Education Details",
-            request=EducationSerializer)
+        tags=["Education"],
+        summary="Delete the Education Details",
+        responses={204: None}
+    )
     def delete(self,request,pk):
         education=get_object_or_404(Education,pk=pk,profile__user=request.user)
         education.delete()
@@ -393,6 +500,14 @@ class EducationDetailView(APIView):
 
 # To get experience and create 
 class ExperienceView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Experience"],
+        summary="List My Experience Details",
+        responses={200: ExperienceSerializer(many=True)}
+    )
     def get(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
         experiences=profile.experiences.all()
@@ -402,7 +517,9 @@ class ExperienceView(APIView):
     @extend_schema(
         tags=["Experience"],
         summary="Add the Experience Details",
-        request=ExperienceSerializer)
+        request=ExperienceSerializer,
+        responses={201: ExperienceSerializer}
+        )
     def post(self,request):
         profile,_=Profile.objects.get_or_create(user=request.user)
         serializer=ExperienceSerializer(data=request.data)
@@ -412,10 +529,15 @@ class ExperienceView(APIView):
 
 # To edit and delete the Work 
 class ExperienceDetailView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
     @extend_schema(
         tags=["Experience"],
         summary="Update the Experience Details",
-        request=ExperienceSerializer)
+        request=ExperienceSerializer,
+        responses={200: ExperienceSerializer}
+        )
     def patch(self,request,pk):
         experience=get_object_or_404(Experience, pk=pk, profile__user=request.user)
         serializer=ExperienceSerializer(experience,data=request.data,partial=True)
@@ -426,7 +548,8 @@ class ExperienceDetailView(APIView):
     @extend_schema(
         tags=["Experience"],
         summary="Delete the EXperience details",
-        request=ExperienceSerializer)
+        responses={204: None}
+        )
     def delete(self,request,pk):
         experience=get_object_or_404(Experience, pk=pk, profile__user=request.user)
         experience.delete()
@@ -445,7 +568,9 @@ class ConnectionListCreateView(APIView):
 
     @extend_schema(
         tags=["Connections"], 
-        summary="List Accepted Connections")
+        summary="List Accepted Connections",
+        responses={200: ConnectionSerializer(many=True)}
+        )
     def get(self, request):
         connections = Connection.objects.filter(
             Q(sender=request.user) | Q(receiver=request.user),
@@ -457,7 +582,9 @@ class ConnectionListCreateView(APIView):
     @extend_schema(
         tags=["Connections"],
         summary="Send Connection Request",
-        request=ConnectionSerializer)
+        request=ConnectionSerializer,
+        responses={201: ConnectionSerializer}
+        )
     def post(self, request):
         serializer = ConnectionSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -470,8 +597,19 @@ class PendingConnectionView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        tags=["Connections"],
-        summary="List Pending Requests")
+       tags=["Connections"],
+       summary="List Pending Requests",
+       responses={
+           200: inline_serializer(
+               name="PendingConnectionsResponse",
+               fields={
+                   "incoming": ConnectionSerializer(many=True),
+                   "outgoing": ConnectionSerializer(many=True),
+               }
+           )
+       }
+    )
+
     def get(self, request):
         incoming = Connection.objects.filter(receiver=request.user, status="PENDING")
         outgoing = Connection.objects.filter(sender=request.user, status="PENDING")
@@ -489,7 +627,9 @@ class ConnectionDetailView(APIView):
     @extend_schema(
         tags=["Connections"],
         summary="Accept or Reject Request", 
-        request=ConnectionUpdateSerializer)
+        request=ConnectionUpdateSerializer,
+        responses={200: ConnectionSerializer}
+        )
     def patch(self, request, pk):
         connection = get_object_or_404(
             Connection,
@@ -505,7 +645,11 @@ class ConnectionDetailView(APIView):
 
         return Response(ConnectionSerializer(connection).data, status=status.HTTP_200_OK)
 
-    @extend_schema(tags=["Connections"], summary="Remove Connection or Withdraw Request")
+    @extend_schema(
+        tags=["Connections"], 
+        summary="Remove Connection or Withdraw Request",
+        responses={204: None}
+        )
     def delete(self, request, pk):
         connection = get_object_or_404(
             Connection,
