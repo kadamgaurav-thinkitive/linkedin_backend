@@ -15,7 +15,7 @@ from apps.user.models import Connection
 from drf_spectacular.utils import extend_schema
 from drf_spectacular.utils import extend_schema, inline_serializer,OpenApiResponse
 from rest_framework import serializers
-
+from drf_spectacular.utils import  OpenApiTypes
 def is_connected(user1, user2):
 
     return (
@@ -128,12 +128,24 @@ class PostFeedAPIView(APIView):
 class PostDetailAPIView(APIView):
 
     permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     
     @extend_schema(
     tags=["Post"],
     summary="Get Post Details",
     responses={200: PostSerializer}
     )
+    
+    @extend_schema(
+        tags=["Post"],
+        summary="Get Post Details",
+        responses={
+            200: PostSerializer,
+            403: OpenApiTypes.OBJECT,
+            404: OpenApiTypes.OBJECT,
+        }
+    )
+    
     def get(self, request, id):
         post = get_object_or_404(Post, id=id)
         if not can_view_post(request.user, post):
@@ -143,6 +155,7 @@ class PostDetailAPIView(APIView):
 
         return Response(serializer.data,status=status.HTTP_200_OK)
     
+   
     @extend_schema(
         tags=["Post"],
         summary="Update Your Post",
@@ -155,18 +168,50 @@ class PostDetailAPIView(APIView):
             })
     def patch(self, request, id):
         post = get_object_or_404(Post, id=id)
-
         if post.user_id != request.user.id:
             return Response(
-                {"detail": "You can edit your own post only."},status=status.HTTP_403_FORBIDDEN)
-        serializer = PostSerializer(post,data=request.data,partial=True)
+                {"detail": "You can edit your own post only."},
+                status=status.HTTP_403_FORBIDDEN
+            )
 
+        serializer = PostSerializer(post, data=request.data, partial=True)
         if serializer.is_valid():
-            serializer.save()
-            return Response(
-                PostSerializer(post,context={'request': request}).data,status=status.HTTP_200_OK)
-        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+            files = request.FILES.getlist('files')
 
+            for file in files:
+                if not (
+                    file.content_type.startswith('image/')
+                    or file.content_type.startswith('video/')
+                ):
+                    return Response(
+                        {"error": "Only image and video files are allowed"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+            with transaction.atomic():
+                serializer.save()
+
+                if files:
+                    post.media.all().delete()
+
+                    for file in files:
+                        if file.content_type.startswith('image/'):
+                            media_type = 'image'
+                        else:
+                            media_type = 'video'
+
+                        PostMedia.objects.create(
+                            post=post,
+                            file=file,
+                            media_type=media_type
+                        )
+
+            return Response(
+                PostSerializer(post, context={'request': request}).data,
+                status=status.HTTP_200_OK
+            )
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     @extend_schema(
     tags=["Post"],
