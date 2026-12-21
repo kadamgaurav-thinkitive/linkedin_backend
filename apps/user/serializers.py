@@ -150,7 +150,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profile
         fields = [
-            "id","user_id","email","first_name","last_name","headline","bio","location","avatar","cover_photo","open_to_work","website_url","connections_count","educations","experiences",
+            "id","user_id","email","first_name","last_name","headline","bio","location","avatar","cover_photo","open_to_work","website_url","connections_count","educations","experiences",'posts'
         ]
         
     def get_connections_count(self, obj):
