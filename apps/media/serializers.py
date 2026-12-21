@@ -13,7 +13,7 @@ class PostMediaSerializer(serializers.ModelSerializer):
 
         if request:
             return request.build_absolute_uri(
-                f'/api/post-media/{obj.id}/'
+                f'/apipost/post-media/{obj.id}/'
             )
 
         return None

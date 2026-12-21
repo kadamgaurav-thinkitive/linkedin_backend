@@ -13,7 +13,7 @@ from .models import Post, PostMedia
 from .serializers import PostSerializer
 from apps.user.models import Connection
 from drf_spectacular.utils import extend_schema
-from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.utils import extend_schema, inline_serializer,OpenApiResponse
 from rest_framework import serializers
 
 def is_connected(user1, user2):
@@ -38,33 +38,29 @@ def can_view_post(user, post):
 
     return False
 
-
-
 class PostCreateAPIView(APIView):
     
     permission_classes = [IsAuthenticated]
     parser_classes = [ MultiPartParser,FormParser,JSONParser]    
     
     @extend_schema(
-        request=inline_serializer(
-            name='PostCreateRequest',
-            fields={
-                'content': serializers.CharField(required=False),
-                'visibility': serializers.ChoiceField(choices=['public', 'connections'], default='public'),
-                'files': serializers.ListField(
-                    child=serializers.FileField(),
-                    required=False
-                ),
-            }
-        ),
-        responses={201: PostSerializer},
-        
-    )
-            
-    @extend_schema(
-        tags=["Post"],
-        summary="Post Create",
-        request=PostSerializer)
+    tags=["Post"],
+    summary="Post Create",
+    request=inline_serializer(
+        name='PostCreateRequest',
+        fields={
+            'content': serializers.CharField(required=False),
+            'visibility': serializers.ChoiceField(
+                choices=['public', 'connections'], 
+                default='public'
+            ),
+            'files': serializers.ListField(
+                child=serializers.FileField(),
+                required=False
+            ),
+        }
+    ),
+    responses={201: PostSerializer},)
     def post(self, request):
         serializer = PostSerializer(data=request.data)
         if serializer.is_valid():
@@ -110,10 +106,13 @@ class PostCreateAPIView(APIView):
 class PostFeedAPIView(APIView):
 
     permission_classes = [IsAuthenticated]
+    
     @extend_schema(
         tags=["Post"],
-        summary="Feeds All Post",
-        request=PostSerializer)
+        summary="Get feeds All Post",
+        request=PostSerializer,
+        responses={201: PostSerializer}
+        )
     def get(self, request):
         all_posts = Post.objects.all()
         feed_posts = []
@@ -129,6 +128,12 @@ class PostFeedAPIView(APIView):
 class PostDetailAPIView(APIView):
 
     permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+    tags=["Post"],
+    summary="Get Post Details",
+    responses={200: PostSerializer}
+    )
     def get(self, request, id):
         post = get_object_or_404(Post, id=id)
         if not can_view_post(request.user, post):
@@ -141,7 +146,13 @@ class PostDetailAPIView(APIView):
     @extend_schema(
         tags=["Post"],
         summary="Update Your Post",
-        request=PostSerializer)
+        request=PostSerializer,
+        responses={
+        200: PostSerializer,
+        400: OpenApiResponse(description="Validation error"),
+        403: OpenApiResponse(description="Permission denied"),
+        404: OpenApiResponse(description="Post not found")
+            })
     def patch(self, request, id):
         post = get_object_or_404(Post, id=id)
 
@@ -158,9 +169,14 @@ class PostDetailAPIView(APIView):
 
 
     @extend_schema(
-        tags=["Post"],
-        summary="Delete Your Post",
-        request=PostSerializer)
+    tags=["Post"],
+    summary="Delete Your Post",
+    responses={
+        204: OpenApiResponse(description="Post deleted successfully"),
+        403: OpenApiResponse(description="Permission denied"),
+        404: OpenApiResponse(description="Post not found")
+    }
+)
     def delete(self, request, id):
         post = get_object_or_404(Post, id=id)
         if post.user_id != request.user.id:
@@ -171,7 +187,16 @@ class PostDetailAPIView(APIView):
     
 
 class PostMediaAPIView(APIView):
+    
     permission_classes = [IsAuthenticated]
+    @extend_schema(
+    tags=["Post"],
+    summary="Delete Your Post",
+    responses={
+        204: OpenApiResponse(description="Post deleted successfully"),
+        403: OpenApiResponse(description="Permission denied"),
+        404: OpenApiResponse(description="Post not found")
+    })
     def get(self, request, id):
         media = get_object_or_404(PostMedia,id=id)
         post = media.post
