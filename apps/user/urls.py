@@ -8,7 +8,7 @@ from .views import  (
                 ExperienceDetailView,UserSearchView,
                 ConnectionListCreateView,PendingConnectionView, 
                 ConnectionDetailView,ResendLoginOTPView,
-                ResendRegistrationOTPView )
+                ResendRegistrationOTPView,RefreshTokenAPIView )
 
 
 urlpatterns = [
@@ -20,7 +20,7 @@ urlpatterns = [
     path("auth/reset_password/",ResetPasswordAPIview.as_view()),
     path("auth/resend_login_otp/",ResendLoginOTPView.as_view()),
     path("auth/resend_registration_otp/",ResendRegistrationOTPView.as_view()),
-    # path("auth/token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
+    path("auth/token/refresh/", RefreshTokenAPIView.as_view(), name="token-refresh"),
 
     path("user/profile/", MyProfileView.as_view(), name="my-profile"),
     path("users/<int:user_id>/", PublicProfileView.as_view(), name="public-profile"),
