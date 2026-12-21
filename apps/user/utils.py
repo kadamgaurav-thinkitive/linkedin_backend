@@ -1,6 +1,6 @@
 from .tasks import send_email_task
 from .services import generate_otp
-from celery import shared_task
+
 
 def send_password_reset_otp(user):
 

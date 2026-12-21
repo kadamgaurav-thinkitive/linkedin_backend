@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import User, Profile, Education, Experience , Connection
 from django.contrib.auth.password_validation import validate_password
 from django.db.models import Q
+from apps.media.serializers import PostSerializer
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -142,11 +143,12 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     educations = EducationSerializer(many=True, read_only=True)
     experiences = ExperienceSerializer(many=True, read_only=True)
-
+    posts = PostSerializer(many=True,read_only=True)
+    
     class Meta:
         model = Profile
         fields = [
-            "id","email","first_name","last_name","headline","bio","location","avatar","cover_photo","open_to_work","website_url","educations","experiences",
+            "id","email","first_name","last_name","headline","bio","location","avatar","cover_photo","open_to_work","website_url","educations","experiences","posts",
         ]
 
     def update(self, instance, validated_data):
