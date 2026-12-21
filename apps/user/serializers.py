@@ -137,9 +137,11 @@ class ExperienceSerializer(serializers.ModelSerializer):
 
 
 class ProfileSerializer(serializers.ModelSerializer):
+    user_id = serializers.IntegerField(source="user.id", read_only=True)
     email = serializers.EmailField(source="user.email", read_only=True)
     first_name = serializers.CharField(source="user.first_name", required=False)
     last_name = serializers.CharField(source="user.last_name", required=False)
+    connections_count = serializers.SerializerMethodField()
 
     educations = EducationSerializer(many=True, read_only=True)
     experiences = ExperienceSerializer(many=True, read_only=True)
@@ -148,8 +150,14 @@ class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profile
         fields = [
-            "id","email","first_name","last_name","headline","bio","location","avatar","cover_photo","open_to_work","website_url","educations","experiences","posts",
+            "id","user_id","email","first_name","last_name","headline","bio","location","avatar","cover_photo","open_to_work","website_url","connections_count","educations","experiences",
         ]
+        
+    def get_connections_count(self, obj):
+        return Connection.objects.filter(
+            Q(sender=obj.user) | Q(receiver=obj.user),
+            status="ACCEPTED"
+        ).count()
 
     def update(self, instance, validated_data):
         user_data = validated_data.pop("user", None)
