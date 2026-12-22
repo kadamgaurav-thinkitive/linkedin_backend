@@ -8,7 +8,7 @@ from rest_framework.permissions import AllowAny,IsAuthenticated
 from drf_spectacular.utils import extend_schema,inline_serializer,OpenApiParameter
 from django.core.exceptions import ValidationError
 
-from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ResendRegistrationLoginOtpSerializer,ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer, ConnectionSerializer, ConnectionUpdateSerializer
+from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ResendRegistrationLoginOtpSerializer,ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer, ConnectionSerializer, ConnectionUpdateSerializer,NetworkUserSerializer
 
 from django.contrib.auth import get_user_model,authenticate
 from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp,resend_registration_otp,resend_login_otp
@@ -706,3 +706,32 @@ class ConnectionDetailView(APIView):
         return Response({"message": "Connection removed."}, status=status.HTTP_204_NO_CONTENT)
 
 
+# See all registered users to connect with (My Network)
+class NetworkPeopleView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["Connections"],
+        summary="List People to Connect With",
+        responses={200: NetworkUserSerializer(many=True)}
+    )
+    def get(self, request):
+        existing_connections = Connection.objects.filter(
+            Q(sender=request.user) | Q(receiver=request.user),
+            status__in=["PENDING", "ACCEPTED"]
+        ).values_list("sender_id", "receiver_id")
+
+        excluded_user_ids = {request.user.id}
+        for sender_id, receiver_id in existing_connections:
+            excluded_user_ids.add(sender_id)
+            excluded_user_ids.add(receiver_id)
+
+        users = User.objects.filter(
+            is_active=True,
+            is_email_verified=True
+        ).exclude(
+            id__in=excluded_user_ids
+        ).select_related("profile")
+
+        serializer = NetworkUserSerializer(users, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

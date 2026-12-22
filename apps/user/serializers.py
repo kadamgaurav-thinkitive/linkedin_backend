@@ -220,3 +220,15 @@ class ConnectionSerializer(serializers.ModelSerializer):
 
 class ConnectionUpdateSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=["ACCEPTED", "REJECTED"])
+
+
+class NetworkUserSerializer(serializers.ModelSerializer):
+    headline = serializers.CharField(source="profile.headline", read_only=True, default="")
+    location = serializers.CharField(source="profile.location", read_only=True, default="")
+    avatar = serializers.ImageField(source="profile.avatar", read_only=True, default=None)
+
+    class Meta:
+        model = User
+        fields = [
+            "id","first_name","last_name","email","headline","location","avatar",
+        ]

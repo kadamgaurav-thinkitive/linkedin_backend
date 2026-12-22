@@ -8,7 +8,7 @@ from .views import  (
                 ExperienceDetailView,UserSearchView,
                 ConnectionListCreateView,PendingConnectionView, 
                 ConnectionDetailView,ResendLoginOTPView,
-                ResendRegistrationOTPView,RefreshTokenAPIView )
+                ResendRegistrationOTPView,RefreshTokenAPIView,NetworkPeopleView)
 
 
 urlpatterns = [
@@ -35,6 +35,9 @@ urlpatterns = [
     path("connections/", ConnectionListCreateView.as_view(), name="connections-list-create"),
     path("connections/pending/", PendingConnectionView.as_view(), name="connections-pending"),
     path("connections/<int:pk>/", ConnectionDetailView.as_view(), name="connection-detail"),
+
+    path("connections/network/", NetworkPeopleView.as_view(), name="connections-network"),
+
 
 
 ]
