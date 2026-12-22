@@ -22,10 +22,19 @@ class PostMediaSerializer(serializers.ModelSerializer):
 
 class PostSerializer(serializers.ModelSerializer):
 
+    user_first_name = serializers.CharField(
+        source="user.first_name",
+        read_only=True
+    )
+    user_last_name = serializers.CharField(
+        source="user.last_name",
+        read_only=True
+    )
     media = PostMediaSerializer(many=True, read_only=True)
 
     class Meta:
         model = Post
-        fields = [ 'id','user','content','visibility','media','created_at','updated_at']
+        fields = [ 'id','user','user_first_name',
+            'user_last_name','content','visibility','media','created_at','updated_at']
 
         read_only_fields = ['id','user','created_at','updated_at']
