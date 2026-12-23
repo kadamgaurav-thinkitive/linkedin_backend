@@ -8,10 +8,10 @@ from rest_framework.permissions import AllowAny,IsAuthenticated
 from drf_spectacular.utils import extend_schema,inline_serializer,OpenApiParameter
 from django.core.exceptions import ValidationError
 
-from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ResendRegistrationLoginOtpSerializer,ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer, ConnectionSerializer, ConnectionUpdateSerializer,NetworkUserSerializer
+from apps.user.serializers import RegisterSerializer,VerifyOTPSerializer,LoginSerializer,VerifyLoginOTPSerializer,ForgetPasswordSerializer,ResetPasswordSerializer, ResendRegistrationLoginOtpSerializer,ProfileSerializer, EducationSerializer, ExperienceSerializer,ForgetPasswordSerializer,SearchSerializer, ConnectionSerializer, ConnectionUpdateSerializer,NetworkUserSerializer,VerifyPasswordResetOTPSerializer
 
 from django.contrib.auth import get_user_model,authenticate
-from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp,resend_registration_otp,resend_login_otp
+from .services import send_login_otp,send_password_reset_otp_task,send_registration_otp,verify_registration_otp,verify_user_otp,resend_registration_otp,resend_login_otp,create_password_reset_token,verify_password_reset_token
 from django.db.models import Q
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from .models import Profile,Education,Experience,User,Connection
@@ -119,8 +119,8 @@ class ResendLoginOTPView(APIView):
         request=ResendRegistrationLoginOtpSerializer,
         responses={
            200: inline_serializer(
-               name="ResendLoginOTPResponse",
-               fields={"message": serializers.CharField()}
+            name="ResendLoginOTPResponse",
+            fields={"message": serializers.CharField()}
            )
         }
     )
@@ -316,43 +316,84 @@ class ForgetPasswordAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
-
-class ResetPasswordAPIview(APIView):
-    
-    throttle_scope = 'password_reset'
-    permission_classes = [AllowAny]
-    @extend_schema(
-            tags=["Password"],
-            summary="Reset Password APIview",
-            request=ResetPasswordSerializer,
-            responses={
-                200: inline_serializer(
-                name="ResetPasswordResponse",
-                fields={"message": serializers.CharField()}
-                )
-            }
-        )
-    def post(self,request):
-        serializer = ResetPasswordSerializer(data = request.data)
-        serializer.is_valid(raise_exception=True)
         
+class VerifyPasswordResetOTPAPIview(APIView):
+
+    permission_classes = [AllowAny]
+    throttle_scope = 'password_reset'
+    @extend_schema(
+                tags=["Password"],
+                summary="Forget Password APIView",
+                request=VerifyPasswordResetOTPSerializer,
+                responses={
+                    200: inline_serializer(
+                    name="ForgetPasswordOTP Validation",
+                    fields={"message": serializers.CharField()}
+                    )
+                }
+            )
+    def post(self, request):
+
+        serializer = VerifyPasswordResetOTPSerializer(
+            data=request.data
+        )
+        serializer.is_valid(raise_exception=True)
+
         email = serializer.validated_data['email']
         otp = serializer.validated_data['otp']
-        new_password = serializer.validated_data['new_password']
-        
+
         user = verify_user_otp(
             email=email,
             otp_value=otp,
             purpose="password_reset"
         )
-        
+
+        # Generate a secure, short-lived, single-use reset token.
+        reset_token = create_password_reset_token(user)
+
+        return Response({
+            "message": "OTP verified successfully.",
+            "reset_token": reset_token
+        }, status=status.HTTP_200_OK)
+
+class ResetPasswordAPIview(APIView):
+
+    permission_classes = [AllowAny]
+    throttle_scope = 'password_reset'
+
+    @extend_schema(
+                tags=["Password"],
+                summary="Forget Password APIView",
+                request=ResetPasswordSerializer,
+                responses={
+                    200: inline_serializer(
+                    name="Reset password",
+                    fields={"message": serializers.CharField()}
+                    )
+                }
+            )
+    def post(self, request):
+
+        serializer = ResetPasswordSerializer(
+            data=request.data
+        )
+        serializer.is_valid(raise_exception=True)
+
+        reset_token = serializer.validated_data['reset_token']
+        new_password = serializer.validated_data['new_password']
+
+        user = verify_password_reset_token(reset_token)
+
         user.set_password(new_password)
         user.save(update_fields=["password"])
+
+        # Invalidate token after successful password reset.
+
+        return Response({
+            "message": "Password reset successfully."
+        }, status=status.HTTP_200_OK)
         
-        return Response(
-            {"message":"Password reset successfully"},
-            status=status.HTTP_200_OK
-        )
+        
 class RefreshTokenAPIView(APIView):
 
     permission_classes = [AllowAny]
