@@ -1,4 +1,7 @@
 import secrets
+import hashlib
+
+from django.core.cache import cache
 from django.db import transaction, IntegrityError
 from django.core.cache import cache
 from django.contrib.auth import get_user_model
@@ -115,8 +118,8 @@ def verify_user_otp(email, otp_value, purpose):
         raise ValidationError("Please verify your email first.")
     if purpose == "email_verification" and user.is_email_verified:
         raise ValidationError("Email is already verified.")
-    if purpose == "password_reset":
-        pass
+    if purpose == "password_reset" and not user.is_email_verified:
+        raise ValidationError("Please verify your email first.")
 
     otp_key = get_otp_key(user.pk, purpose)
     attempt_key = get_attempt_key(user.pk, purpose)
@@ -235,3 +238,49 @@ def send_password_reset_otp_task(email):
     f"Your password reset OTP is {otp}. Valid for 5 minutes.",
         user.email
     )
+    
+RESET_TOKEN_EXPIRY = 600
+
+def create_password_reset_token(user):
+
+    token = secrets.token_urlsafe(32)
+
+    token_hash = hashlib.sha256(
+        token.encode()
+    ).hexdigest()
+
+    cache.set(
+        f"password_reset:{token_hash}",
+        user.pk,
+        timeout=RESET_TOKEN_EXPIRY
+    )
+
+    return token
+
+def verify_password_reset_token(token):
+
+    token_hash = hashlib.sha256(
+        token.encode()
+    ).hexdigest()
+
+    cache_key = f"password_reset:{token_hash}"
+
+    user_id = cache.get(cache_key)
+
+    if not user_id:
+        raise ValidationError(
+            "Invalid or expired password reset token."
+        )
+
+    user = User.objects.filter(
+        id=user_id,
+        is_active=True
+    ).first()
+
+    if not user:
+        cache.delete(cache_key)
+        raise ValidationError("Invalid reset token.")
+
+    cache.delete(cache_key)
+
+    return user

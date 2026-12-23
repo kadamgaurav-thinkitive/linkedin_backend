@@ -87,11 +87,15 @@ class VerifyLoginOTPSerializer(serializers.Serializer):
     
 class ForgetPasswordSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    
-    
-class ResetPasswordSerializer(serializers.Serializer):
+
+class VerifyPasswordResetOTPSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    otp = serializers.CharField(min_length=6, max_length=6)
+    otp = serializers.CharField(max_length=6)
+    
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    reset_token = serializers.CharField()
     new_password = serializers.CharField(
         write_only=True,
         validators=[validate_password]
@@ -105,7 +109,6 @@ class ResetPasswordSerializer(serializers.Serializer):
             })
 
         return attrs
-
 
 class EducationSerializer(serializers.ModelSerializer):
     class Meta:
