@@ -16,6 +16,10 @@ from drf_spectacular.utils import extend_schema
 from drf_spectacular.utils import extend_schema, inline_serializer,OpenApiResponse
 from rest_framework import serializers
 from drf_spectacular.utils import  OpenApiTypes
+from rest_framework.pagination import PageNumberPagination
+from .pagination import PostPagination
+
+
 def is_connected(user1, user2):
 
     return (

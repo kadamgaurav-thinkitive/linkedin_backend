@@ -16,6 +16,8 @@ from django.db.models import Q
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from .models import Profile,Education,Experience,User,Connection
 from django.shortcuts import get_object_or_404
+from .pagination import NetworkPagination
+
 
 
 from .serializers import ConnectionSerializer
@@ -747,6 +749,8 @@ class ConnectionDetailView(APIView):
         return Response({"message": "Connection removed."}, status=status.HTTP_204_NO_CONTENT)
 
 
+
+
 # See all registered users to connect with (My Network)
 class NetworkPeopleView(APIView):
     permission_classes = [IsAuthenticated]
@@ -763,6 +767,7 @@ class NetworkPeopleView(APIView):
         ).values_list("sender_id", "receiver_id")
 
         excluded_user_ids = {request.user.id}
+
         for sender_id, receiver_id in existing_connections:
             excluded_user_ids.add(sender_id)
             excluded_user_ids.add(receiver_id)
@@ -772,7 +777,15 @@ class NetworkPeopleView(APIView):
             is_email_verified=True
         ).exclude(
             id__in=excluded_user_ids
-        ).select_related("profile")
+        ).select_related("profile").order_by("id")
 
-        serializer = NetworkUserSerializer(users, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        paginator = NetworkPagination()
+        paginated_users = paginator.paginate_queryset(users, request)
+
+        serializer = NetworkUserSerializer(
+            paginated_users,
+            many=True,
+            context={"request": request}
+        )
+
+        return paginator.get_paginated_response(serializer.data)
